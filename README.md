@@ -1,6 +1,6 @@
 # Message Preview for Discord
 
-Edit a Discord message payload in your browser with a live preview styled like the Discord client: plain **content**, **embeds**, **Action Rows**, and **Components V2**.
+Edit a Discord message payload in your browser with a live preview styled like the Discord client: plain **content**, **embeds**, **Action Rows**, **Components V2**, and **modals** with Color Pickers.
 Share any payload as a link; nothing is sent to a server.
 
 **https://discord.cp20.dev**
@@ -20,6 +20,7 @@ Share any payload as a link; nothing is sent to a server.
 1. Paste or write a JSON payload in the editor on the left. Supported formats:
    - a Discord message payload object `{ "content", "embeds", "components", "flags" }` as sent to the API (webhook `username` and `avatar_url` override the author in the preview)
    - a top-level array of components `[ { "type": 17, ... } ]`
+   - a modal interaction response `{ "type": 9, "data": { "custom_id", "title", "components" } }`
 2. The preview on the right updates as you type. It uses the dark theme by default; click the sun/moon button to switch both the interface and the preview to light mode.
 3. **Copy link** (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>S</kbd>) copies a shareable URL containing the current payload. The address bar updates automatically as you edit.
 4. **Examples** loads a preset payload (press <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo). **Format** pretty-prints the JSON. **Inspect** lets you click an element in the preview (content, an embed, or a component) to highlight its JSON in the editor.
@@ -27,7 +28,7 @@ Share any payload as a link; nothing is sent to a server.
 Validation issues are reported at two levels:
 
 - **Errors** (invalid JSON or missing required structure that prevents rendering) replace the preview with a list of issues. Each item shows `line:column` and jumps to that position in the editor.
-- **Warnings** (Discord API validation issues that can still be previewed) appear below the preview, including Components V2 without `flags: 32768`, `content` or `embeds` combined with `IS_COMPONENTS_V2` (ignored in the preview as Discord rejects them), oversized embed fields, more than 10 embeds or 6,000 embed characters, more than 5 buttons in an Action Row, and more than 40 components total.
+- **Warnings** (Discord API validation issues that can still be previewed) appear below the preview, including Components V2 without `flags: 32768`, `content` or `embeds` combined with `IS_COMPONENTS_V2` (ignored in the preview as Discord rejects them), oversized embed fields, more than 10 embeds or 6,000 embed characters, more than 5 Buttons and Overflow Menus in an Action Row, and more than 40 components total.
 
 On mobile screens, the editor and preview are separated into tabs.
 
@@ -43,15 +44,18 @@ On mobile screens, the editor and preview are separated into tabs.
 | ---: | --- | --- |
 | 17 | Container | `accent_color` border and `spoiler` blur |
 | 10 | Text Display | Discord markdown |
-| 9 | Section | 1–3 Text Displays with a Thumbnail or Button accessory |
-| 11 | Thumbnail | `description` as alt text and `spoiler` blur |
+| 9 | Section | 1–3 Text Displays with a Thumbnail, Button, or Overflow Menu accessory |
+| 11 | Thumbnail | `description` as alt text, `spoiler` blur, and `size`: `0` Large Responsive (85px, default), `1` Large (85px), `2` Medium Responsive (60px), `3` Medium (60px), `4` Small (40px). Responsive sizes drop one step when the message body is 400px or narrower; Discord does not document its own breakpoint |
 | 12 | Media Gallery | Discord's 1–10 item grid layouts and `spoiler` blur |
 | 14 | Separator | `divider` line and `spacing` (`1` small, `2` large) |
 | 1 | Action Row | Buttons wrap as in the Discord client |
 | 2 | Button | All 6 styles, `disabled` state, and Unicode or custom `emoji`; clicking non-link buttons displays their `custom_id` |
 | 3, 5–8 | Select menus | String Select opens its options (`emoji`, `description`, `default`); other select types show the placeholder |
+| 24 | Collapsible | Items fold and unfold on click; `expanded` sets the initial state. **Inspect** opens every item |
+| 25, 26 | Overflow Menu, Menu Action Item | `…` button that opens grouped items with `emoji`, `description`, `disabled`, and Default, Danger, or Link style |
+| 18, 28 | Label, Color Picker | Modals only: hex field with a saturation/brightness area, hue slider, and hex input; `default` and `required` |
 | 13 | File | `attachment://` file card |
-| Other | Fallback | `type N` label with raw JSON |
+| Other | Fallback | `type N` label with raw JSON, including modal inputs other than select menus and Color Pickers |
 
 **Markdown**: `#`/`##`/`###` headings, `-#` subtext, `**bold**`, `*italic*`, `__underline__`, `~~strikethrough~~`, `||spoiler||`, `` `inline code` ``, fenced code blocks, `>` and `>>>` block quotes, nested lists, `[masked](https://…)` and plain links, `<@user>`, `<@&role>`, `<#channel>`, `</command:id>`, `@everyone`/`@here`, and `<t:unix:style>` timestamps.
 
@@ -72,7 +76,7 @@ Fragment length in characters, `#p2=` (version 1 dictionary, 1,993 bytes) vs `#p
 
 | set | `#p2=` | `#p3=` | change |
 | --- | ---: | ---: | ---: |
-| 10 bundled examples | 4,317 | 4,055 | −6.1% |
+| 13 bundled examples | 5,515 | 5,175 | −6.2% |
 | 10 held-out payloads (`test/fixtures`) | 2,395 | 1,997 | −16.6% |
 
 Also measured and not adopted: shortening JSON keys to one-letter tokens (−1.3%, and a custom transform agents would have to reimplement), brotli without a custom dictionary (+13%), zstd with the same dictionary (+5%), a 20 KB dictionary with 2,000 more English words (another −2% for three times the size).
@@ -116,7 +120,7 @@ Stack: Vite, Preact, CodeMirror 6, jsonc-parser (error positions), fflate (defla
 | `src/share.ts`, `src/dictionary.ts` | `#p3=` encoding and the frozen dictionary |
 | `src/seo.ts` | Per-route title/description, the `/gallery` and `/docs` shells, robots.txt, sitemap.xml (`index.html` holds the `/` tags; `test/seo.test.ts` keeps them in sync) |
 | `src/validate.ts` | errors and warnings with source positions |
-| `src/Preview.tsx`, `src/embed.ts`, `src/emoji.ts`, `src/markdown.ts` | the client look-alike |
+| `src/Preview.tsx`, `src/ColorPicker.tsx`, `src/embed.ts`, `src/emoji.ts`, `src/markdown.ts` | the client look-alike |
 | `src/spec.ts`, `src/llms.ts` | format tables shared by `/docs` and `/llms.txt` |
 | `src/presets.ts` | examples for the menu, gallery, docs and llms.txt |
 

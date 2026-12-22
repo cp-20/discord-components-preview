@@ -1,10 +1,12 @@
-import { useState } from "preact/hooks";
+import { useId, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { formatTimestamp, isJumbo, parseInline, parseMarkdown, type Block, type Inline } from "./markdown";
-import { ComponentType as T, MessageFlags, componentNames, type Component, type Embed, type Message, type Path } from "./types";
+import { ComponentType as T, MODAL_ONLY, MessageFlags, componentNames, thumbnailSizes, type Component, type Embed, type Message, type Path } from "./types";
 import { embedView } from "./embed";
 import { emojiCode, emojiFromObject, emojiUrl, type CustomEmoji } from "./emoji";
 import { Icon } from "./icons";
+import { ColorPicker } from "./ColorPicker";
+import { usePopover } from "./popover";
 import { SITE } from "./presets";
 
 export interface PreviewProps {
@@ -21,9 +23,16 @@ export function mediaSrc(url: string): string {
   return url;
 }
 
+const BOT_NAME = "Preview Bot";
+const defaultAvatar = `${SITE}/samples/avatar.png`;
+
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0");
 
-export function Preview({ message, rootPath: root, inspect, onInspect, onInteract }: PreviewProps) {
+export function Preview(props: PreviewProps) {
+  return props.message.modal ? <ModalPreview {...props} /> : <MessagePreview {...props} />;
+}
+
+function MessagePreview({ message, rootPath: root, inspect, onInspect, onInteract }: PreviewProps) {
   const now = new Date();
   const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(now);
   const ctx: Ctx = { inspect, onInspect, onInteract };
@@ -34,10 +43,10 @@ export function Preview({ message, rootPath: root, inspect, onInspect, onInterac
   const embeds = !v2 && !(flags & MessageFlags.SuppressEmbeds) && Array.isArray(message.embeds) ? message.embeds : [];
   return (
     <div class={`dc-msg${flags & MessageFlags.Ephemeral ? " is-ephemeral" : ""}`}>
-      <img class="dc-avatar" src={mediaSrc(message.avatar_url || `${SITE}/samples/avatar.png`)} alt="" width={40} height={40} />
+      <img class="dc-avatar" src={mediaSrc(message.avatar_url || defaultAvatar)} alt="" width={40} height={40} />
       <div class="dc-body">
         <div class="dc-header">
-          <span class="dc-name">{message.username || "Preview Bot"}</span>
+          <span class="dc-name">{message.username || BOT_NAME}</span>
           <span class="dc-tag">APP</span>
           <time class="dc-time">Today at {time}</time>
         </div>
@@ -69,8 +78,42 @@ export function Preview({ message, rootPath: root, inspect, onInspect, onInterac
   );
 }
 
+/** The dialog a modal response opens */
+function ModalPreview({ message, rootPath: root, inspect, onInspect, onInteract }: PreviewProps) {
+  const ctx: Ctx = { inspect, onInspect, onInteract, modal: true };
+  const submit = () => onInteract(`modal submit · custom_id ${message.modal?.custom_id ?? "—"}`);
+  return (
+    <div class="dc-modal-stage">
+      <section class="dc-modal" aria-label={message.modal?.title}>
+        <header class="dc-modal-head">
+          <img src={mediaSrc(defaultAvatar)} alt="" width={24} height={24} />
+          <h2>{message.modal?.title}</h2>
+          <Icon name="close" size={20} class="dc-modal-close" />
+        </header>
+        <p class="dc-modal-notice">
+          <Icon name="alert" size={16} />
+          <span>
+            This form will be submitted to <strong>{BOT_NAME}</strong>. Do not share passwords or other sensitive information.
+          </span>
+        </p>
+        {message.components.map((c, i) => renderComponent(c, [...root, i], ctx))}
+        <footer class="dc-modal-actions">
+          <button type="button" class="dc-btn secondary" onClick={() => onInteract("modal closed · nothing is sent")}>
+            Cancel
+          </button>
+          <button type="button" class="dc-btn primary" onClick={submit}>
+            Submit
+          </button>
+        </footer>
+      </section>
+    </div>
+  );
+}
+
 interface Ctx {
   inspect: boolean;
+  /** Inside a modal, where Labels and Color Pickers are allowed */
+  modal?: boolean;
   onInspect: (path: Path) => void;
   onInteract: (text: string) => void;
 }
@@ -118,7 +161,7 @@ function renderComponent(c: Component, path: Path, ctx: Ctx): ComponentChildren 
           </div>
         );
       case T.Thumbnail:
-        return <Media url={c.media.url} alt={c.description} spoiler={c.spoiler} class="dc-thumb" />;
+        return <Media url={c.media.url} alt={c.description} spoiler={c.spoiler} class={`dc-thumb size-${thumbnailSizes[c.size] ?? thumbnailSizes[0]}`} />;
       case T.MediaGallery:
         return <Gallery items={c.items} />;
       case T.Separator:
@@ -137,10 +180,23 @@ function renderComponent(c: Component, path: Path, ctx: Ctx): ComponentChildren 
       case T.MentionableSelect:
       case T.ChannelSelect:
         return <Select c={c} ctx={ctx} />;
+      case T.Collapsible:
+        return (
+          <div class="dc-collapsible">
+            {c.items.map((item: CollapsibleItemData, i: number) => (
+              // Remounts when the payload's `expanded` changes, so edits in the JSON show up
+              <CollapsibleItem key={`${i}:${item.expanded === true}`} item={item} path={[...path, "items", i]} ctx={ctx} />
+            ))}
+          </div>
+        );
+      case T.OverflowMenu:
+        return <OverflowMenu c={c} ctx={ctx} />;
+      case T.Label:
+        return ctx.modal ? <Label c={c} path={path} ctx={ctx} /> : <Unknown c={c} />;
       case T.File:
         return <FileCard url={c.file.url} spoiler={c.spoiler} />;
       default:
-        return <Unknown c={c} />;
+        return <Unknown c={c} modal={ctx.modal} />;
     }
   })();
   return (
@@ -506,14 +562,137 @@ function Select({ c, ctx }: { c: Component; ctx: Ctx }) {
   );
 }
 
-function Unknown({ c }: { c: Component }) {
+interface CollapsibleItemData {
+  label?: string;
+  description?: string;
+  expanded?: boolean;
+  components: Component[];
+}
+
+function CollapsibleItem({ item, path, ctx }: { item: CollapsibleItemData; path: Path; ctx: Ctx }) {
+  const [open, setOpen] = useState(item.expanded === true);
+  const id = useId();
+  // Inspect mode opens every item so its components can be picked
+  const shown = open || ctx.inspect;
+  return (
+    <div class="dc-coll-item">
+      <button type="button" class="dc-coll-head" aria-expanded={shown} aria-controls={id} onClick={() => setOpen(!open)}>
+        <span class="dc-coll-text">
+          <span class="dc-coll-label">{item.label}</span>
+          {item.description && <span class="dc-coll-desc">{item.description}</span>}
+        </span>
+        <Icon name="chevronSelect" size={20} class="dc-coll-chev" />
+      </button>
+      {shown && (
+        <div class="dc-coll-body" id={id}>
+          {item.components.map((child, i) => renderComponent(child, [...path, "components", i], ctx))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OverflowMenu({ c, ctx }: { c: Component; ctx: Ctx }) {
+  const { open, setOpen, wrap, pop, alignEnd } = usePopover();
+  return (
+    <div class="dc-overflow" ref={wrap}>
+      <button type="button" class={`dc-btn secondary dc-overflow-btn${open ? " open" : ""}`} aria-label="More actions" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="more" size={18} />
+      </button>
+      {open && (
+        <div class={`dc-overflow-menu${alignEnd ? " align-end" : ""}`} ref={pop} role="menu">
+          <MenuGroups
+            groups={c.groups}
+            onPick={(item) => {
+              setOpen(false);
+              if (item.style !== 3) ctx.onInteract(`custom_id ${item.custom_id ?? "—"}`);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Contents of an open Overflow Menu */
+export function MenuGroups({ groups, onPick }: { groups: Array<{ label?: string; components: Component[] }>; onPick: (item: Component) => void }) {
+  return (
+    <>
+      {groups.map((g, i) => (
+        <div key={i} class="dc-menu-group" role="group" aria-label={g.label}>
+          {g.label && <div class="dc-menu-label">{g.label}</div>}
+          {g.components.filter((item) => item.type === T.MenuActionItem).map((item, j) => <MenuItem key={j} item={item} onPick={onPick} />)}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function MenuItem({ item, onPick }: { item: Component; onPick: (item: Component) => void }) {
+  const link = item.style === 3;
+  const cls = `dc-menu-item${item.style === 2 ? " danger" : ""}${item.disabled ? " disabled" : ""}`;
+  const content = (
+    <>
+      <ButtonEmoji emoji={item.emoji} class="dc-menu-emoji" />
+      <span class="dc-menu-text">
+        <span class="dc-menu-name">{item.label}</span>
+        {item.description && <span class="dc-menu-desc">{item.description}</span>}
+      </span>
+      {link && <Icon name="arrowUpRight" size={18} class="dc-menu-ext" />}
+    </>
+  );
+  if (link && !item.disabled && typeof item.url === "string" && /^https?:\/\//.test(item.url)) {
+    return (
+      <a class={cls} role="menuitem" href={item.url} target="_blank" rel="noopener noreferrer" title={item.url} onClick={() => onPick(item)}>
+        {content}
+      </a>
+    );
+  }
+  return (
+    <button type="button" class={cls} role="menuitem" disabled={item.disabled} onClick={() => onPick(item)}>
+      {content}
+    </button>
+  );
+}
+
+// ---------- modal ----------
+
+/** Children that have a `required` field, which defaults to true. A Checkbox has none */
+const requirable = (c: Component) => c.type !== T.Checkbox && c.required !== false;
+
+function Label({ c, path, ctx }: { c: Component; path: Path; ctx: Ctx }) {
+  const child: Component = c.component;
+  return (
+    <div class="dc-label">
+      <div class="dc-label-name">
+        {c.label}
+        {requirable(child) && (
+          <span class="dc-label-required" title="Required">
+            *
+          </span>
+        )}
+      </div>
+      {c.description && <div class="dc-label-desc">{c.description}</div>}
+      {child.type === T.ColorPicker ? (
+        <Pick ctx={ctx} path={[...path, "component"]} label={`Color Picker · ${T.ColorPicker}`}>
+          {/* Remounts when the payload's default changes */}
+          <ColorPicker key={String(child.default)} c={child} label={c.label} />
+        </Pick>
+      ) : (
+        renderComponent(child, [...path, "component"], ctx)
+      )}
+    </div>
+  );
+}
+
+function Unknown({ c, modal }: { c: Component; modal?: boolean }) {
   const label = componentNames[c.type];
   return (
     <div class="dc-unknown">
       <div class="dc-unknown-head">
         <Icon name="alert" size={14} />
         <span>
-          {label ? `${label} isn't shown in messages` : "Unknown component"} · <b>type {c.type}</b>
+          {label ? modal && c.type !== T.ColorPicker ? `${label} isn't previewed in modals yet` : !modal && MODAL_ONLY.has(c.type) ? `${label} only works in modals` : `${label} can't be shown here` : "Unknown component"} · <b>type {c.type}</b>
         </span>
       </div>
       <pre>{JSON.stringify(c, null, 2)}</pre>

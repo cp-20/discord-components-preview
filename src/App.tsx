@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { analyze, locatePath } from "./validate";
-import { presets, presetJson } from "./presets";
+import { presetKinds, presets, presetJson } from "./presets";
 import { encodePayload, readFragment, shareUrl } from "./share";
 import { useRoute, routePath, isPlainClick, type Route } from "./route";
 import { Gallery } from "./Gallery";
@@ -383,7 +383,9 @@ function Status({ analysis }: { analysis: ReturnType<typeof analyze> }) {
   return (
     <span class="status ok">
       <span class="dot" />
-      {mode === "v2" ? (
+      {mode === "modal" ? (
+        <span>{n(components, 5)}/5 modal components</span>
+      ) : mode === "v2" ? (
         <>
           <span>{n(components, 40)}/40 components</span>
           <span class="sep" />
@@ -481,9 +483,9 @@ function PresetMenu({ onPick }: { onPick: (json: string) => void }) {
       </button>
       {open && (
         <div class="menu-pop" role="menu">
-          {(["v2", "classic"] as const).map((kind) => (
-            <div key={kind} class="menu-group" role="group" aria-label={kind === "v2" ? "Components V2" : "Classic messages"}>
-              <span class="menu-label">{kind === "v2" ? "Components V2" : "Classic messages"}</span>
+          {presetKinds.map(({ kind, title }) => (
+            <div key={kind} class="menu-group" role="group" aria-label={title}>
+              <span class="menu-label">{title}</span>
               {presets.filter((p) => p.kind === kind).map((p) => (
             <button
               key={p.id}

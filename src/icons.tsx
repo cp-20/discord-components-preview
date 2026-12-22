@@ -73,6 +73,15 @@ const paths: Record<string, JSX.Element> = {
       <path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21" />
     </>
   ),
+  close: <path d="M18 6 6 18M6 6l12 12" />,
+  arrowUpRight: <path d="M7 7h10v10M7 17 17 7" />,
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1.25" fill="currentColor" />
+      <circle cx="12" cy="12" r="1.25" fill="currentColor" />
+      <circle cx="19" cy="12" r="1.25" fill="currentColor" />
+    </>
+  ),
   chevronSelect: <path d="m6 9 6 6 6-6" />,
   eye: (
     <>

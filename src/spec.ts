@@ -10,6 +10,9 @@ export interface Row {
   notes: string;
 }
 
+export const modalNote =
+  'To preview a modal, use the whole interaction response: { "type": 9, "data": { "custom_id", "title", "components" } }, with 1–5 components. Labels with a Color Picker or a select menu, and Text Displays, are previewed; other modal inputs are shown as raw JSON.';
+
 export const messageFields: Row[] = [
   { key: "content", type: "string", notes: "Message text with Discord markdown, up to 2,000 characters. Not allowed with IS_COMPONENTS_V2." },
   { key: "embeds", type: "Embed[]", notes: "Up to 10 embeds, with at most 6,000 characters combined across all embeds. Not allowed with IS_COMPONENTS_V2." },
@@ -48,23 +51,32 @@ export interface ComponentSpec {
 }
 
 export const componentSpecs: ComponentSpec[] = [
-  { type: 1, name: "Action Row", keys: "components (up to 5 Buttons, or 1 select menu)", where: "Top level, Container", v2: false },
+  { type: 1, name: "Action Row", keys: "components (up to 5 Buttons and Overflow Menus combined, or 1 select menu)", where: "Top level, Container, Collapsible", v2: false },
   { type: 2, name: "Button", keys: "style (1–6), label (≤80), emoji, custom_id (styles 1–4), url (style 5), sku_id (style 6), disabled", where: "Action Row, Section accessory", v2: false },
-  { type: 3, name: "String Select", keys: "custom_id, options[{label, value, description?, emoji?, default?}], placeholder, min_values, max_values, disabled", where: "Action Row", v2: false },
-  { type: 5, name: "User Select", keys: "custom_id, placeholder, disabled", where: "Action Row", v2: false },
-  { type: 6, name: "Role Select", keys: "custom_id, placeholder, disabled", where: "Action Row", v2: false },
-  { type: 7, name: "Mentionable Select", keys: "custom_id, placeholder, disabled", where: "Action Row", v2: false },
-  { type: 8, name: "Channel Select", keys: "custom_id, placeholder, channel_types, disabled", where: "Action Row", v2: false },
-  { type: 9, name: "Section", keys: "components (1–3 Text Displays), accessory (Thumbnail or Button)", where: "Top level, Container", v2: true },
-  { type: 10, name: "Text Display", keys: "content (markdown)", where: "Top level, Container, Section", v2: true },
-  { type: 11, name: "Thumbnail", keys: "media: {url}, description, spoiler", where: "Section accessory", v2: true },
-  { type: 12, name: "Media Gallery", keys: "items (1–10 items: {media: {url}, description?, spoiler?})", where: "Top level, Container", v2: true },
-  { type: 13, name: "File", keys: "file: {url: \"attachment://name.ext\"}, spoiler", where: "Top level, Container", v2: true },
-  { type: 14, name: "Separator", keys: "divider (default true), spacing (1 small, 2 large)", where: "Top level, Container", v2: true },
+  { type: 3, name: "String Select", keys: "custom_id, options[{label, value, description?, emoji?, default?}], placeholder, min_values, max_values, disabled", where: "Action Row, Label (modals)", v2: false },
+  { type: 5, name: "User Select", keys: "custom_id, placeholder, disabled", where: "Action Row, Label (modals)", v2: false },
+  { type: 6, name: "Role Select", keys: "custom_id, placeholder, disabled", where: "Action Row, Label (modals)", v2: false },
+  { type: 7, name: "Mentionable Select", keys: "custom_id, placeholder, disabled", where: "Action Row, Label (modals)", v2: false },
+  { type: 8, name: "Channel Select", keys: "custom_id, placeholder, channel_types, disabled", where: "Action Row, Label (modals)", v2: false },
+  { type: 9, name: "Section", keys: "components (1–3 Text Displays), accessory (Thumbnail, Button, or Overflow Menu)", where: "Top level, Container, Collapsible", v2: true },
+  { type: 10, name: "Text Display", keys: "content (markdown)", where: "Top level, Container, Section, Collapsible, modal", v2: true },
+  { type: 11, name: "Thumbnail", keys: "media: {url}, description, spoiler, size (0–4, default 0)", where: "Section accessory", v2: true },
+  { type: 12, name: "Media Gallery", keys: "items (1–10 items: {media: {url}, description?, spoiler?})", where: "Top level, Container, Collapsible", v2: true },
+  { type: 13, name: "File", keys: "file: {url: \"attachment://name.ext\"}, spoiler", where: "Top level, Container, Collapsible", v2: true },
+  { type: 14, name: "Separator", keys: "divider (default true), spacing (1 small, 2 large)", where: "Top level, Container, Collapsible", v2: true },
   { type: 17, name: "Container", keys: "components, accent_color (0–16777215), spoiler", where: "Top level", v2: true },
+  { type: 18, name: "Label", keys: "label (≤45), description (≤100), component (one input)", where: "Modal", v2: false },
+  { type: 24, name: "Collapsible", keys: "items (1–10 items: {label (≤100), description? (≤100), expanded? (default false), components})", where: "Top level, Container", v2: true },
+  { type: 25, name: "Overflow Menu", keys: "groups (1–8 groups: {label? (≤80), components (Menu Action Items)}), up to 8 items in total", where: "Action Row, Section accessory", v2: true },
+  { type: 26, name: "Menu Action Item", keys: "label (≤80), style (1–3, default 1), custom_id (styles 1–2), url (style 3, ≤512), description (≤100), emoji, disabled", where: "Overflow Menu group", v2: true },
+  { type: 28, name: "Color Picker", keys: "custom_id, default (0–16777215), required (default true)", where: "Label (modals only)", v2: false },
 ];
 
 export const buttonStyles = "1 Primary (blurple), 2 Secondary (gray), 3 Success (green), 4 Danger (red), 5 Link (requires url; no custom_id), 6 Premium (requires sku_id)";
+
+export const menuItemStyles = "1 Default, 2 Danger (red text), 3 Link (requires url; no custom_id)";
+
+export const thumbnailSizeNotes = "0 Large Responsive (default), 1 Large, 2 Medium Responsive, 3 Medium, 4 Small. The responsive sizes shrink one step when the message is narrow";
 
 export const markdownSyntax: Array<[string, string]> = [
   ["# / ## / ###", "Headings (at the start of a line)"],
@@ -87,7 +99,7 @@ export const markdownSyntax: Array<[string, string]> = [
 export const modes: Array<[string, string, string]> = [
   ["Flags", "None", "32768 (IS_COMPONENTS_V2)"],
   ["Fields", "content, up to 10 embeds, and up to 5 Action Rows", "components only"],
-  ["Layout", "Fixed order: content, embeds, then Action Rows", "Containers, Sections, Text Displays, Media Galleries, Separators, Files, and Action Rows in any order"],
+  ["Layout", "Fixed order: content, embeds, then Action Rows", "Containers, Sections, Text Displays, Media Galleries, Separators, Files, Collapsibles, and Action Rows in any order"],
   ["Limits", "2,000 characters in content; 6,000 characters across all embeds", "40 components total; 4,000 characters across all Text Displays"],
 ];
 
