@@ -1,8 +1,8 @@
 // Builds /llms.txt: what an agent needs to use the tool for a person — what it does, which payloads it
 // understands, and ready example links. How links are encoded lives in the source; this file points there.
-import { presets } from "./presets";
+import { presetKinds, presets } from "./presets";
 import { shareUrl } from "./share";
-import { REPO, SITE, buttonStyles, componentSpecs, embedFields, emojiSyntax, flagRows, markdownSyntax, messageFields, modes, type Row } from "./spec";
+import { REPO, SITE, buttonStyles, componentSpecs, embedFields, emojiSyntax, flagRows, markdownSyntax, menuItemStyles, thumbnailSizeNotes, messageFields, modalNote, modes, type Row } from "./spec";
 
 const table = (head: [string, string, string], rows: Row[]) =>
   [`| ${head.join(" | ")} |`, "| --- | --- | --- |", ...rows.map((r) => `| \`${r.key}\` | ${r.type} | ${r.notes} |`)].join("\n");
@@ -11,7 +11,7 @@ export function buildLlmsTxt(): string {
   const examples = presets
     .map((p) => {
       const json = JSON.stringify(p.payload);
-      return [`### ${p.name} (${p.kind === "v2" ? "Components V2" : "Classic"})`, p.summary, "", `Link: ${shareUrl(SITE + "/", json)}`, "", "```json", json, "```"].join("\n");
+      return [`### ${p.name} (${presetKinds.find((k) => k.kind === p.kind)!.title})`, p.summary, "", `Link: ${shareUrl(SITE + "/", json)}`, "", "```json", json, "```"].join("\n");
     })
     .join("\n\n");
 
@@ -36,7 +36,7 @@ A share link has the form \`${SITE}/#p3=…\` and opens the payload directly in 
 
 ## Message payload
 
-The editor accepts a Discord message payload JSON object (as used by Create Message, Execute Webhook, or an interaction response's \`data\` object), or a top-level array of components.
+The editor accepts a Discord message payload JSON object (as used by Create Message, Execute Webhook, or an interaction response's \`data\` object), or a top-level array of components. ${modalNote}
 
 ${table(["Field", "Type", "Description"], messageFields)}
 
@@ -65,6 +65,10 @@ ${table(["Field", "Type", "Description"], embedFields)}
 ## Components
 
 Button styles: ${buttonStyles}.
+
+Menu Action Item styles: ${menuItemStyles}.
+
+Thumbnail sizes: ${thumbnailSizeNotes}.
 
 | Type | Component | Fields | Allowed in | V2 only |
 | ---: | --- | --- | --- | --- |

@@ -770,8 +770,16 @@ button {
   overflow: hidden;
 }
 
+/* An open menu may run past the card, above the cards after it */
+.example:has(.dc-select-menu, .dc-overflow-menu, .dc-color-pop) {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+}
+
 .example-stage {
   flex: none;
+  border-radius: 11px 11px 0 0;
   padding: 16px 0 20px;
   border-bottom: 1px solid var(--hairline);
 }

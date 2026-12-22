@@ -53,6 +53,12 @@ export interface Embed {
   fields?: EmbedField[];
 }
 
+/** A modal, sent as the `data` of an interaction response with type 9 */
+export interface Modal {
+  custom_id?: string;
+  title?: string;
+}
+
 export interface Message {
   content?: string;
   embeds?: Embed[];
@@ -60,7 +66,12 @@ export interface Message {
   username?: string;
   avatar_url?: string;
   components: Component[];
+  /** Set when the payload is a modal; `components` then holds the modal's components */
+  modal?: Modal;
 }
+
+/** Interaction callback type that opens a modal */
+export const MODAL_CALLBACK = 9;
 
 export const MessageFlags = {
   SuppressEmbeds: 1 << 2,
@@ -87,7 +98,22 @@ export const ComponentType = {
   File: 13,
   Separator: 14,
   Container: 17,
+  Label: 18,
+  FileUpload: 19,
+  RadioGroup: 21,
+  CheckboxGroup: 22,
+  Checkbox: 23,
+  Collapsible: 24,
+  OverflowMenu: 25,
+  MenuActionItem: 26,
+  ColorPicker: 28,
 } as const;
+
+/** Components that only exist in modals */
+export const MODAL_ONLY = new Set<number>([ComponentType.TextInput, ComponentType.Label, ComponentType.FileUpload, ComponentType.RadioGroup, ComponentType.CheckboxGroup, ComponentType.Checkbox, ComponentType.ColorPicker]);
+
+/** Thumbnail `size` values, by API value */
+export const thumbnailSizes = ["large-responsive", "large", "medium-responsive", "medium", "small"] as const;
 
 export const componentNames: Record<number, string> = {
   1: "Action Row",
@@ -107,4 +133,11 @@ export const componentNames: Record<number, string> = {
   17: "Container",
   18: "Label",
   19: "File Upload",
+  21: "Radio Group",
+  22: "Checkbox Group",
+  23: "Checkbox",
+  24: "Collapsible",
+  25: "Overflow Menu",
+  26: "Menu Action Item",
+  28: "Color Picker",
 };

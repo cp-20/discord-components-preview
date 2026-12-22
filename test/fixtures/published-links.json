@@ -1,0 +1,613 @@
+[
+ {
+  "name": "Movie showtimes (Components V2)",
+  "p3": "tZnNSsNAFIVfZcBNu2puUyn1WXQRQWiRmIW46EJIiyCajYJgQamCBWMXqRuxYh_HjOlbeGbuNEypyuDPdhJIzrl3Mjfn-6EcajSJyFenpousNSEHSNIRzSdyqmDM-8lDMR5u7lEdk0gD44eoIFavClxSsfvglkNVphf2y39bpvI2V3907oys-VJn0Ei9EUYP5TQpHp-VdeTjW42xidY3fE9ghBLU4pU6YQXOsi8ue5yRwcpOt08QyNgJg9p-u7N90A345HTp4S9Ki35hZDa_QqoPZHOTnx4juLbs_J1P6Vg-XWufyPjklz41zUrr_3zqRrtROwiXjHIWZDBjqtQo6AGyMROVfHSfZ1lVa_Lw5qzJg6beKxjRXwvBjK7-hGpR2HGvt9XmK_X-vE7gHxnkTuTFS3EHpAQ2pnjY2-x8PkoBVAwjjPvLW2_C1ETTMpChZMHY0EmggKBoGqrFPRYK1IE787MjbjI8xcCwBRvTTympnoVU4776RG0dfgA",
+  "payload": {
+   "flags": 32768,
+   "components": [
+    {
+     "type": 17,
+     "accent_color": 14711135,
+     "components": [
+      {
+       "type": 10,
+       "content": "### 星降る港の物語\n12月4日 (金) の上映時間です"
+      },
+      {
+       "type": 14,
+       "divider": true,
+       "spacing": 1
+      },
+      {
+       "type": 9,
+       "components": [
+        {
+         "type": 10,
+         "content": "**サンプルシネマ渋谷**\n13:00〜15:30 ・ 19:00〜21:30"
+        }
+       ],
+       "accessory": {
+        "type": 2,
+        "style": 5,
+        "label": "予約",
+        "url": "https://example.com/cinema/shibuya"
+       }
+      },
+      {
+       "type": 14,
+       "divider": true,
+       "spacing": 2
+      },
+      {
+       "type": 10,
+       "content": "-# 少し離れた劇場"
+      },
+      {
+       "type": 9,
+       "components": [
+        {
+         "type": 10,
+         "content": "**サンプルシネマ横浜**\n11:00〜13:30 ・ 17:00〜19:30"
+        }
+       ],
+       "accessory": {
+        "type": 2,
+        "style": 5,
+        "label": "予約",
+        "url": "https://example.com/cinema/yokohama"
+       }
+      },
+      {
+       "type": 9,
+       "components": [
+        {
+         "type": 10,
+         "content": "**みなとシアター (大宮)**\n10:30〜13:00 ほか"
+        }
+       ],
+       "accessory": {
+        "type": 2,
+        "style": 5,
+        "label": "予約",
+        "url": "https://example.com/theater/omiya"
+       }
+      },
+      {
+       "type": 14,
+       "divider": true,
+       "spacing": 1
+      },
+      {
+       "type": 10,
+       "content": "-# サンプルシネマ新宿は改装のため休館中です。上映時間は変更になる場合があるため、予約前に各劇場の公式サイトでご確認ください。"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "Container and text (Components V2)",
+  "p3": "nZhBCsIwEEWvUnChDRrT2CjdeIi6VKGCIAWxQRBB8FzuPZn_Z2LTpbjuNDMhDPPe_Hmd0tjKLH4rA7eqo2haXWqzu2x610-LANIiJNXTvgNFieWOI989kGQa2KaZy09B-hqy_R0xoKEgLXQhElJgtO_pmg0zw56POny8edg8zSwlF8Q9sAAqCYP7NJgZSEMzkTTdtYU0wQQikTAYyzqQl1LWKTU4luYVZX5CZCtMHioZYYvXeo9i2Oiryi1dYTEY6nX2fmVb2d-eu1Pq-uGgEdPA55xPu39-AA",
+  "payload": {
+   "flags": 32768,
+   "components": [
+    {
+     "type": 17,
+     "accent_color": 4029039,
+     "components": [
+      {
+       "type": 10,
+       "content": "## Release 2.4.0\nScheduled reminders now respect your server's time zone, and `/remind list` shows the next run for each reminder.\n\n- Fixed duplicate reminders after a restart\n- `/remind edit` keeps the original channel\n- Up to **25** reminders per member (was 10)\n\n-# Shipped <t:1795651200:R> · [Changelog](https://example.com/changelog)"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "Sections (Components V2)",
+  "p3": "I847aPEMGlCDjZwAGx3KkDEVIE-3KD8_F9kuXCmHWA_4gGrWYtiAXjnIP8ChoUTgYFgxsM2br3Bou4KWH7hrEZyRmVaihdOfwMAzsjIxVNBXMLEyMAXpAw-EgFtiNg6GRsYmpmbmFpYGMJYdMNggcUh8_YSzBikC9hWB4uBaAb0Kc8xJKgUOHhWVQGpKYlIjXBmxoQgcSwT16EChBxqxhDShi4ANfEibEdiSBAcGLi9jLSCDQc1iiDbUUg8sZgXscpUj-4hYpzqWAjvSwKQFcqs3qDcIch0oVQF7AKDkBm5bw10M7JwDqxeCzkYq9P3z0JwLrCfBFloBe8zpQMWgigy1wvkwf0oj0CvAbBRbCwA",
+  "payload": {
+   "flags": 32768,
+   "components": [
+    {
+     "type": 10,
+     "content": "# Now playing in #listening-room"
+    },
+    {
+     "type": 17,
+     "components": [
+      {
+       "type": 9,
+       "components": [
+        {
+         "type": 10,
+         "content": "**Lights Down Low**\nMaya Hoshino · *Night Shift*"
+        },
+        {
+         "type": 10,
+         "content": "-# 2:41 / 4:05 · queued by <@123456789012345678>"
+        }
+       ],
+       "accessory": {
+        "type": 11,
+        "media": {
+         "url": "https://discord.cp20.dev/samples/record.png"
+        },
+        "description": "Album art"
+       }
+      },
+      {
+       "type": 14,
+       "divider": true,
+       "spacing": 1
+      },
+      {
+       "type": 9,
+       "components": [
+        {
+         "type": 10,
+         "content": "**Up next**\nTwo more tracks in the queue"
+        }
+       ],
+       "accessory": {
+        "type": 2,
+        "style": 2,
+        "label": "Show queue",
+        "custom_id": "queue:show"
+       }
+      },
+      {
+       "type": 9,
+       "components": [
+        {
+         "type": 10,
+         "content": "**Autoplay**\nKeep the room going when the queue ends"
+        }
+       ],
+       "accessory": {
+        "type": 2,
+        "style": 3,
+        "label": "On",
+        "custom_id": "autoplay:toggle",
+        "emoji": {
+         "name": "🔁"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "Action Rows (Components V2)",
+  "p3": "I847aMa6APu7-ZUKCYkFmQ4maUbJlqmGCaCmB7D-SykFd4ztQTaDRn-AjSLQcA2onQZu-gE7BTklwEYtqBVjbADrQuohu49gjkPKwxCXoOW7FLCgVXo-uFRCLT0-zJ_VAKmT8ORjqP-APoI6H9R4xm4JRAGS87GWQ8AxuWQgA5cJIDlQLBEfBEglFWj0FrvJoC4GVpch6Q4Cjk6BmvrYTQAOS8BkUUtdbKYiFWj-oJ5kSmJxBnhcC6N4Q642ITYV6xtaGhsSFQhojSGYS4E9WWCFooPWNnKGjOpAZIuB0tjaSiH52ZWgtAKr4PKKSlCaT26gcbm0UqAoQk1aUSLItSAIAA",
+  "payload": {
+   "flags": 32768,
+   "components": [
+    {
+     "type": 10,
+     "content": "**Deploy `api@4f2c9e1` to production?**\nThe canary has been healthy for 30 minutes."
+    },
+    {
+     "type": 1,
+     "components": [
+      {
+       "type": 2,
+       "style": 3,
+       "label": "Deploy",
+       "custom_id": "deploy:go",
+       "emoji": {
+        "name": "🚀"
+       }
+      },
+      {
+       "type": 2,
+       "style": 1,
+       "label": "Deploy to canary only",
+       "custom_id": "deploy:canary"
+      },
+      {
+       "type": 2,
+       "style": 4,
+       "label": "Cancel",
+       "custom_id": "deploy:cancel"
+      }
+     ]
+    },
+    {
+     "type": 1,
+     "components": [
+      {
+       "type": 2,
+       "style": 2,
+       "label": "Diff",
+       "custom_id": "deploy:diff"
+      },
+      {
+       "type": 2,
+       "style": 2,
+       "label": "Rollback",
+       "custom_id": "deploy:rollback",
+       "disabled": true
+      },
+      {
+       "type": 2,
+       "style": 5,
+       "label": "Open dashboard",
+       "url": "https://example.com/deploys/1931"
+      }
+     ]
+    },
+    {
+     "type": 1,
+     "components": [
+      {
+       "type": 3,
+       "custom_id": "deploy:region",
+       "placeholder": "Choose regions",
+       "options": [
+        {
+         "label": "Tokyo",
+         "value": "nrt"
+        },
+        {
+         "label": "Frankfurt",
+         "value": "fra"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "Select menus (Components V2)",
+  "p3": "nVg9DoIwFL6KibvBohZc0cGNGEcZiBDCAiaGgcFTeAA3z-cR_F5fgUINEtdSynvk6_t-_mxHI2RiV3NkP4Zfb3z4uUA4SRpXqR0ImNbosl6_Qq0uZoHy3vBeaVGRviE1qGQls97CbG0af6rwoN5yvIC716fTgIOA9umIWsG537h3hzigrOndZmQmagUL_eG3V7obqiGpOE5o9_Wn4lLgEgux8V1HekKsHSmxR8_DokxSZkaD2E32PxQXwJqbaQrK9ZpVUhjDEcLCg-3pH8M02NU4K99zpSeXUgopfHe96qq55fA09hQfKe_IIYRZnc4lrOJOcZbBJum4gt4YksP7-XhBckSE-V-oGEg-jQp4GMBgCAqKjWF1EETg76CrKecPdKk-X2Pc-kJI1kzJd7Yh3b4-36neovsH",
+  "payload": {
+   "flags": 32768,
+   "components": [
+    {
+     "type": 17,
+     "accent_color": 5793266,
+     "components": [
+      {
+       "type": 10,
+       "content": "### Notification settings\nPick what this channel should post. Click a menu to see its options."
+      },
+      {
+       "type": 1,
+       "components": [
+        {
+         "type": 3,
+         "custom_id": "notify:events",
+         "placeholder": "Choose events",
+         "min_values": 1,
+         "max_values": 3,
+         "options": [
+          {
+           "label": "Deploys",
+           "value": "deploy",
+           "description": "Every production deploy",
+           "emoji": {
+            "id": "1270522693078225077",
+            "name": "node"
+           },
+           "default": true
+          },
+          {
+           "label": "Incidents",
+           "value": "incident",
+           "description": "Paging alerts only",
+           "emoji": {
+            "id": "1049837871772729354",
+            "name": "siren",
+            "animated": true
+           },
+           "default": true
+          },
+          {
+           "label": "Releases",
+           "value": "release",
+           "description": "Tagged versions",
+           "emoji": {
+            "name": "📦"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": 1,
+       "components": [
+        {
+         "type": 5,
+         "custom_id": "notify:owner",
+         "placeholder": "Who gets pinged"
+        }
+       ]
+      },
+      {
+       "type": 1,
+       "components": [
+        {
+         "type": 8,
+         "custom_id": "notify:channel",
+         "placeholder": "Post to another channel",
+         "disabled": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "Media Gallery (Components V2)",
+  "p3": "nZjBCsIwEER_SHoRD_6DBxHEiydJaAWbFK3g5_tmYzEWK7HHkna7pZPsmyn-nLL2Dy-LR8TRHcO2iX3EdwpvhqRmYUQEkcNb8AoUs1y1bZU3WDJXJk9rcqDapwN4PC12WhJa3e6BLMBe-W_5C2T5vfqGlVklATrGRCo653lZqaGlj0GtH5_r-y378cbJ7vtNAtiF3ld190itTmhVsZ_5NvEtYNqcnQOJTx6fgt3COqUu8wbXaBpE1gm_D3IsiEOoZ9iLXLi-ymBGo12xtvPKOUTzKvQE",
+  "payload": {
+   "flags": 32768,
+   "components": [
+    {
+     "type": 17,
+     "components": [
+      {
+       "type": 10,
+       "content": "## Weekend trip\nPhotos from Saturday, all shot on the 35mm."
+      },
+      {
+       "type": 12,
+       "items": [
+        {
+         "media": {
+          "url": "https://discord.cp20.dev/samples/ridge.png"
+         },
+         "description": "Ridge at sunset"
+        },
+        {
+         "media": {
+          "url": "https://discord.cp20.dev/samples/lake.png"
+         },
+         "description": "Lake"
+        },
+        {
+         "media": {
+          "url": "https://discord.cp20.dev/samples/forest.png"
+         }
+        },
+        {
+         "media": {
+          "url": "https://discord.cp20.dev/samples/city.png"
+         },
+         "spoiler": true
+        }
+       ]
+      },
+      {
+       "type": 14,
+       "spacing": 2,
+       "divider": false
+      },
+      {
+       "type": 13,
+       "file": {
+        "url": "attachment://route.gpx"
+       }
+      },
+      {
+       "type": 10,
+       "content": "-# The last one is hidden behind a spoiler"
+      }
+     ]
+    },
+    {
+     "type": 99,
+     "note": "Unknown types are shown raw so you can debug them"
+    }
+   ]
+  }
+ },
+ {
+  "name": "Plain message (Classic)",
+  "p3": "ZZg7DsIwEESvgqBAWHzkKBEfIReICwAFBRRBSYoIlCCWhgKfnZnNhyDSetdexd7Vm-k2MY4_QpqBE-VVJIqrFHetqXIu6OfoGmiDeGdMa7jYCHPNGELIemAtBtzPZ924wn1KCT7v-TJaBCFWVls35YOewLCEOrw0JIOjTgI1Ql1fJt8G6M5cjEVkjJi8eXBn5a9dWJOjjHveyw2XKt4rgBGzs5Txe4imeIaSihTEJ9f8HhP5iFIAuSE5FwyZP1magx1KhV-XVaFPDYgKxoqgaZkJExWhSWnYS2_tQJoH8TG6MTcAfYhAg___qsD13x8",
+  "payload": {
+   "content": "## Weekly sync moves to Thursday\nThe sync is now **Thursday 15:00** in <#1100000000000000001>, starting <t:1795824000:D>.\n\n- Agenda is in the [shared doc](https://example.com/agenda)\n- Bring your Q4 numbers, ~~slides~~ not needed\n- Run `/standup skip` if you can't make it\n\n> Reply in the thread if the new time doesn't work for you\n-# Sent by the scheduler for <@&1100000000000000002>"
+  }
+ },
+ {
+  "name": "Rich embed (Classic)",
+  "p3": "lZjNbsIwEIRfxVIPSJFiMEnLjyqkcuixqkjVe9s0aqSmVCE59cF658mYWTtgCJaAI7COY-_OfrN_fo32NOOx_K4A_u37eWEKSqYlAJHB09T2JRMtp4pleeywEwg3yeFv1gvN1ZOYh-yrLJrL1htKYLxxEceS8yAOLrY-q37LS4AjuZjmA5RlrQkwHwjZ8TE5TcCW_qbSmC4NiHViFAFaKoryssbcYF0PYNfbJooEw8SMCj5rluwqe322NMcYN1oAtN3fGIOGcPRJFppq4oo4nRhjEihGX5g55fPEGaenqB6T2e30jgvNm0VY-WUA60Wv1gDRdBkOyOA7Nl6AmaqhGqfhgGXNEjoEZD_wFZZlP2hYPnOt5D88-BYXxiMphGiF5HlSBVCfLgCP1shmpEq47wVT8hdXjHuQzozdnu-owWjmRBfb69r7KlHbf5WA7pFtsDl8KeF57BxTiitLCOnE790zeyhhxvEofRnNfJ5Aoe8A",
+  "payload": {
+   "embeds": [
+    {
+     "author": {
+      "name": "Film club",
+      "icon_url": "https://discord.cp20.dev/samples/avatar.png",
+      "url": "https://example.com/film-club"
+     },
+     "title": "Friday film night: Night Shift",
+     "url": "https://example.com/film-club/night-shift",
+     "description": "A late-night radio host keeps a city awake through one long storm. We'll watch the **director's cut** and talk after.\n\nRSVP with the button in <#1100000000000000003>.",
+     "color": 14711135,
+     "fields": [
+      {
+       "name": "When",
+       "value": "Fri <t:1795860000:t>",
+       "inline": true
+      },
+      {
+       "name": "Where",
+       "value": "Room 4B",
+       "inline": true
+      },
+      {
+       "name": "Seats",
+       "value": "18 / 24",
+       "inline": true
+      },
+      {
+       "name": "Bring",
+       "value": "Snacks are covered. Bring a cushion if you like the floor seats."
+      }
+     ],
+     "thumbnail": {
+      "url": "https://discord.cp20.dev/samples/poster.png"
+     },
+     "image": {
+      "url": "https://discord.cp20.dev/samples/city.png"
+     },
+     "footer": {
+      "text": "Film club · 3rd screening this season",
+      "icon_url": "https://discord.cp20.dev/samples/record.png"
+     },
+     "timestamp": "2026-12-04T09:00:00.000Z"
+    }
+   ]
+  }
+ },
+ {
+  "name": "Content, embeds, and buttons (Classic)",
+  "p3": "jVhBasMwEPyKoOckWkltLVNCm_ZSKBRCrwE5rgs5BErkHPOu3POyzNpyLMc2iU_G8gpJOzs7o7iIATciMFPnMXPhttC0rnH_bLKgPSqbAkm53sOVDJf_gofEA1lNIbgH9JhA882Mf-UiCtg1Wkqb4JC7nOFgOsuZh1Mppvw6Lb0Tp6NQrHtMAonsITvDcmv16syfym1BDrP3yW2Bixe04Zbi6h2PM-bHflddPUQheitI-fGQt5qP24CXV1LaPD49J1Y2b_Pr-BWWe90k3j95s-H8uSf2-gypiTQ_UqNFX5pNBYCQmC_2VPAQkKlN-m6lRbZpUdoq0lwvnaxwniWvzNk1_cosq3Lyn3m-aYA0xQFJ44HGMezeZNqIMb_ZqsL33gWoFvuDVL8sJvVMMXfnm3RX4HM6OkPUZpbsOEsRMDY0E4-nzTgKcnU4Aw",
+  "payload": {
+   "content": "<@&1100000000000000004> `main` failed on the nightly build",
+   "embeds": [
+    {
+     "title": "Build #1931 failed",
+     "url": "https://example.com/ci/1931",
+     "color": 14300988,
+     "description": "`test/share.test.ts` · 2 of 48 tests failed after `4f2c9e1`",
+     "fields": [
+      {
+       "name": "Branch",
+       "value": "`main`",
+       "inline": true
+      },
+      {
+       "name": "Duration",
+       "value": "3m 12s",
+       "inline": true
+      },
+      {
+       "name": "Author",
+       "value": "<@123456789012345678>",
+       "inline": true
+      }
+     ],
+     "footer": {
+      "text": "CI · nightly"
+     },
+     "timestamp": "2026-12-04T03:12:00.000Z"
+    },
+    {
+     "title": "Last green build",
+     "url": "https://example.com/ci/1930",
+     "color": 2392134,
+     "description": "#1930 · `9b1d0aa` · passed in 3m 04s"
+    }
+   ],
+   "components": [
+    {
+     "type": 1,
+     "components": [
+      {
+       "type": 2,
+       "style": 5,
+       "label": "Open run",
+       "url": "https://example.com/ci/1931"
+      },
+      {
+       "type": 2,
+       "style": 2,
+       "label": "Re-run",
+       "custom_id": "ci:rerun:1931"
+      },
+      {
+       "type": 2,
+       "style": 4,
+       "label": "Revert 4f2c9e1",
+       "custom_id": "ci:revert:4f2c9e1"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "Custom emoji (Classic)",
+  "p3": "hVhLTsMwEL1KDoCQ_2NbUTZFLBECsaMLaCIRgdKKCBCLHoANV-AY7DkRR-BNEiBNmiarSLZnbM_4zXvTf8RphPJe3cegpDVGWNJSBfwGn6GLs3lYgzCXVQkilCfIyroEfYU5jGvyJIkUqaCtya6rC9YoIF1prNZ5gVKBLFTKBS3IK2UFUZYoc6ySr0_WvizW05iXqyKStT5IJ7wI0nvrFGayrgPdAcHi1g-WpJGVGIKDcjH8MqZCTLa6VYuTsyMmfyBL0AEv4FGs0PNiP2ThXOgqPJe3RXTWCDwsq7URSgdPKkNbtFPMmFDzc2-jiwlBaERlF9wWDRgkDYK1zJrVFjsFjYfCYlJ_4NJhfwzEh4J0flND1veg2rhp1Iehx3VdR6-1FDIE7Zwnkt7gmKdNo6dnSAztLLfLqRycRcweBl_elRtEZgCcXV8i1hhtwtQvEeODY0p3puZqWspxANu5e_w64ZIlDo_t-hynQs9nmy7jyjWzi6uKdVmFxsLEVroUH21mnPL_m_ldM-8cPKN5A_s8P_2NDovv98f7G4wj-tsf",
+  "payload": {
+   "content": "<:check:921544057312915498> Deploy finished <a:siren:1049837871772729354>\nRuntime <:node:1270522693078225077> 24.2 · rolled <:dice:755891608091885627> on the canary · <:missing:111111111111111111> is not on the CDN, so it shows as code",
+   "embeds": [
+    {
+     "title": "<a:catvibe:654099753340239872> Release vibes",
+     "color": 4029039,
+     "description": "Custom emoji work in embed text too <:check:921544057312915498>",
+     "fields": [
+      {
+       "name": "<:check:921544057312915498> Passed",
+       "value": "46",
+       "inline": true
+      },
+      {
+       "name": "<:cross:833101993668771842> Failed",
+       "value": "0",
+       "inline": true
+      }
+     ]
+    }
+   ],
+   "components": [
+    {
+     "type": 1,
+     "components": [
+      {
+       "type": 2,
+       "style": 3,
+       "label": "Ship it",
+       "custom_id": "release:ship",
+       "emoji": {
+        "id": "921544057312915498",
+        "name": "check"
+       }
+      },
+      {
+       "type": 2,
+       "style": 2,
+       "label": "Party",
+       "custom_id": "release:party",
+       "emoji": {
+        "id": "654099753340239872",
+        "name": "catvibe",
+        "animated": true
+       }
+      },
+      {
+       "type": 2,
+       "style": 2,
+       "label": "Unknown id",
+       "custom_id": "release:missing",
+       "emoji": {
+        "id": "111111111111111111",
+        "name": "missing"
+       }
+      },
+      {
+       "type": 2,
+       "style": 2,
+       "label": "Unicode",
+       "custom_id": "release:unicode",
+       "emoji": {
+        "name": "🎉"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

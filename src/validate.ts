@@ -1,5 +1,5 @@
 import { parseTree, findNodeAtLocation, printParseErrorCode, type Node, type ParseError } from "jsonc-parser";
-import { ComponentType as T, IS_COMPONENTS_V2, componentNames, type Component, type Embed, type Issue, type Message, type Path } from "./types";
+import { ComponentType as T, IS_COMPONENTS_V2, MODAL_CALLBACK, MODAL_ONLY, componentNames, thumbnailSizes, type Component, type Embed, type Issue, type Message, type Path } from "./types";
 import { embedTextLength } from "./embed";
 
 export type Analysis =
@@ -8,8 +8,9 @@ export type Analysis =
   | { kind: "ok"; message: Message; rootPath: Path; warnings: Issue[]; stats: Stats };
 
 export interface Stats {
-  /** "v2" when the message uses Components V2, "classic" for content / embeds / action rows */
-  mode: "v2" | "classic";
+  /** "v2" when the message uses Components V2, "classic" for content / embeds / action rows, "modal" for a modal */
+  mode: "v2" | "classic" | "modal";
+  /** All components including nested ones (V2 limit 40); only the top level in a modal (limit 5) */
   components: number;
   /** Text Display characters (V2 limit 4000) */
   textLength: number;
@@ -21,8 +22,20 @@ export interface Stats {
 }
 
 const SELECTS = new Set<number>([T.StringSelect, T.UserSelect, T.RoleSelect, T.MentionableSelect, T.ChannelSelect]);
-const TOP_LEVEL = new Set<number>([T.ActionRow, T.Section, T.TextDisplay, T.MediaGallery, T.File, T.Separator, T.Container]);
-const IN_CONTAINER = new Set<number>([T.ActionRow, T.Section, T.TextDisplay, T.MediaGallery, T.File, T.Separator]);
+const TOP_LEVEL = new Set<number>([T.ActionRow, T.Section, T.TextDisplay, T.MediaGallery, T.File, T.Separator, T.Container, T.Collapsible]);
+const IN_CONTAINER = new Set<number>([T.ActionRow, T.Section, T.TextDisplay, T.MediaGallery, T.File, T.Separator, T.Collapsible]);
+const IN_COLLAPSIBLE = new Set<number>([T.ActionRow, T.Section, T.TextDisplay, T.MediaGallery, T.File, T.Separator]);
+const IN_MODAL = new Set<number>([T.Label, T.TextDisplay, T.ActionRow]);
+const IN_LABEL = new Set<number>([T.TextInput, ...SELECTS, T.FileUpload, T.RadioGroup, T.CheckboxGroup, T.Checkbox, T.ColorPicker]);
+
+const PLACES = {
+  top: { allowed: TOP_LEVEL, where: "at the top level" },
+  container: { allowed: IN_CONTAINER, where: "inside a Container" },
+  collapsible: { allowed: IN_COLLAPSIBLE, where: "inside a Collapsible" },
+  modal: { allowed: IN_MODAL, where: "at the top level of a modal" },
+};
+
+const MODAL_HINT = 'Open them with { "type": 9, "data": { "custom_id", "title", "components" } }';
 
 const syntaxMessages: Record<string, string> = {
   InvalidSymbol: "Unexpected character",
@@ -85,7 +98,7 @@ export function analyze(text: string): Analysis {
   if (v.errors.length || !message) {
     return { kind: "structure", errors: locate(v.errors), warnings: locate(v.warnings) };
   }
-  return { kind: "ok", message, rootPath: Array.isArray(value) ? [] : ["components"], warnings: locate(v.warnings), stats: stats(message, v) };
+  return { kind: "ok", message, rootPath: message.modal ? ["data", "components"] : Array.isArray(value) ? [] : ["components"], warnings: locate(v.warnings), stats: stats(message, v) };
 }
 
 const EMBED_KEYS = ["title", "description", "fields", "author", "footer", "image", "thumbnail", "color", "timestamp"];
@@ -94,8 +107,8 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/;
 const isHttp = (x: unknown) => typeof x === "string" && /^https?:\/\//.test(x);
 function stats(m: Message, v: Validator): Stats {
   return {
-    mode: v.v2 ? "v2" : "classic",
-    components: v.count,
+    mode: m.modal ? "modal" : v.v2 ? "v2" : "classic",
+    components: m.modal ? m.components.length : v.count,
     textLength: v.textLength,
     contentLength: typeof m.content === "string" ? m.content.length : 0,
     embedLength: v.embedLength,
@@ -105,6 +118,10 @@ function stats(m: Message, v: Validator): Stats {
 
 const isObj = (x: unknown): x is Record<string, any> => typeof x === "object" && x !== null && !Array.isArray(x);
 const isInt = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x);
+const isColor = (x: unknown): x is number => isInt(x) && x >= 0 && x <= 0xffffff;
+/** V2 components, or an Overflow Menu, which needs the flag even inside a plain Action Row */
+const needsV2 = (c: unknown) =>
+  isObj(c) && isInt(c.type) && (c.type !== T.ActionRow || (Array.isArray(c.components) && c.components.some((x) => isObj(x) && x.type === T.OverflowMenu)));
 const name = (type: number) => componentNames[type] ?? `type ${type}`;
 
 class Validator {
@@ -146,8 +163,10 @@ class Validator {
     let message: Message;
     if (Array.isArray(value)) {
       message = { components: value as Component[] };
-      this.v2 = value.some((c) => isObj(c) && c.type !== T.ActionRow);
+      this.v2 = value.some(needsV2);
       this.components(value, [], "top");
+    } else if (isObj(value) && value.type === MODAL_CALLBACK && isObj(value.data)) {
+      return this.modal(value.data);
     } else if (isObj(value)) {
       const hasContent = "content" in value;
       const hasEmbeds = "embeds" in value;
@@ -181,7 +200,7 @@ class Validator {
       const components: unknown[] = value.components ?? [];
       const flags = isInt(value.flags) ? value.flags : 0;
       const flagged = (flags & IS_COMPONENTS_V2) !== 0;
-      const usesV2 = components.some((c) => isObj(c) && isInt(c.type) && c.type !== T.ActionRow);
+      const usesV2 = components.some(needsV2);
       this.v2 = flagged || usesV2;
       const content = typeof value.content === "string" ? value.content : "";
       const embeds: unknown[] = value.embeds ?? [];
@@ -210,6 +229,34 @@ class Validator {
       this.warn(["components"], `Message has ${message.components.length} Action Rows; Discord allows at most 5 per message`);
     }
     return message;
+  }
+
+  modal(data: Record<string, any>): Message | null {
+    const path: Path = ["data"];
+    if (!Array.isArray(data.components)) {
+      this.error([...path, "components"], 'A modal requires a "components" array');
+      return null;
+    }
+    this.boundedText(data, path, "custom_id", 100, "Modal", true);
+    this.boundedText(data, path, "title", 45, "Modal", true);
+    const n = data.components.length;
+    if (n > 5) this.warn([...path, "components"], `Modal has ${n} components; Discord allows 1–5`);
+    this.components(data.components, [...path, "components"], "modal");
+    return { components: data.components, modal: { custom_id: data.custom_id, title: data.title } };
+  }
+
+  /** Warns unless `c[key]` is a string of 1–max characters; a missing optional key is fine */
+  private boundedText(c: Record<string, any>, path: Path, key: string, max: number, owner: string, required = false) {
+    const v = c[key];
+    if (v === undefined) {
+      if (required) this.warn(path, `${owner} requires a "${key}"`);
+    } else if (typeof v !== "string" || v.length < 1 || v.length > max) {
+      this.warn([...path, key], `${owner} ${key} must be a string of 1–${max} characters`);
+    }
+  }
+
+  private flag(c: Record<string, any>, path: Path, key: string) {
+    if (c[key] !== undefined && typeof c[key] !== "boolean") this.warn([...path, key], `${key} must be a boolean (true or false)`);
   }
 
   embeds(list: unknown[]) {
@@ -270,7 +317,7 @@ class Validator {
     this.embedLength += embedTextLength(e as Embed);
   }
 
-  components(list: unknown, path: Path, where: "top" | "container") {
+  components(list: unknown, path: Path, place: keyof typeof PLACES) {
     if (!Array.isArray(list)) {
       this.error(path, "Expected an array of components");
       return;
@@ -279,10 +326,10 @@ class Validator {
     list.forEach((c, i) => {
       const p = [...path, i];
       if (!this.component(c, p)) return;
-      const allowed = where === "top" ? TOP_LEVEL : IN_CONTAINER;
-      if (componentNames[c.type] && !allowed.has(c.type)) {
-        this.warn(p, `${name(c.type)} cannot be placed ${where === "top" ? "at the top level" : "inside a Container"}`);
-      }
+      const { allowed, where } = PLACES[place];
+      if (!componentNames[c.type] || allowed.has(c.type)) return;
+      if (place !== "modal" && MODAL_ONLY.has(c.type)) this.warn(p, `${name(c.type)} components only work in modals. ${MODAL_HINT}`);
+      else this.warn(p, `${name(c.type)} cannot be placed ${where}`);
     });
   }
 
@@ -322,6 +369,16 @@ class Validator {
         return this.gallery(c, path);
       case T.Separator:
         return this.separator(c, path);
+      case T.Collapsible:
+        return this.collapsible(c, path);
+      case T.OverflowMenu:
+        return this.overflowMenu(c, path);
+      case T.MenuActionItem:
+        return this.menuActionItem(c, path);
+      case T.Label:
+        return this.label(c, path);
+      case T.ColorPicker:
+        return this.colorPicker(c, path);
       case T.File:
         if (!isObj(c.file) || typeof c.file.url !== "string") {
           this.error([...path, "file"], 'File requires "file": { "url": "attachment://name.ext" }');
@@ -364,13 +421,13 @@ class Validator {
       });
     }
     if (c.accessory === undefined) {
-      this.error([...path], 'Section requires an "accessory" (Thumbnail or Button)');
+      this.error([...path], 'Section requires an "accessory" (Thumbnail, Button, or Overflow Menu)');
       return false;
     }
     const ap = [...path, "accessory"];
     if (!this.component(c.accessory, ap)) return false;
-    if (c.accessory.type !== T.Thumbnail && c.accessory.type !== T.Button) {
-      this.warn(ap, `Section accessory must be a Thumbnail or Button, found ${name(c.accessory.type)}`);
+    if (c.accessory.type !== T.Thumbnail && c.accessory.type !== T.Button && c.accessory.type !== T.OverflowMenu) {
+      this.warn(ap, `Section accessory must be a Thumbnail, Button, or Overflow Menu, found ${name(c.accessory.type)}`);
     }
     return ok;
   }
@@ -381,7 +438,7 @@ class Validator {
       return false;
     }
     if (c.accent_color !== undefined && c.accent_color !== null) {
-      if (!isInt(c.accent_color) || c.accent_color < 0 || c.accent_color > 0xffffff) {
+      if (!isColor(c.accent_color)) {
         this.warn([...path, "accent_color"], "accent_color must be an integer from 0 to 16777215 (0xFFFFFF), for example 5793266 for #5865F2");
       }
     }
@@ -404,11 +461,11 @@ class Validator {
         ok = false;
         return;
       }
-      if (child.type === T.Button) buttons++;
+      if (child.type === T.Button || child.type === T.OverflowMenu) buttons++;
       else if (SELECTS.has(child.type)) selects++;
       else if (componentNames[child.type]) this.warn(p, `${name(child.type)} cannot be placed in an Action Row`);
     });
-    if (buttons > 5) this.warn([...path, "components"], `Action Row allows at most 5 buttons, found ${buttons}`);
+    if (buttons > 5) this.warn([...path, "components"], `Action Row allows at most 5 Buttons and Overflow Menus combined, found ${buttons}`);
     if (selects > 1 || (selects && buttons)) this.warn([...path, "components"], "A select menu cannot share an Action Row with other components");
     if (c.components.length === 0) this.warn([...path, "components"], "Action Row requires at least one component");
     return ok;
@@ -438,6 +495,92 @@ class Validator {
       this.error([...path, "media"], 'Thumbnail requires "media": { "url": "https://…" }');
       return false;
     }
+    if (c.size !== undefined && !(isInt(c.size) && c.size in thumbnailSizes)) {
+      this.warn([...path, "size"], "size must be 0 (Large Responsive), 1 (Large), 2 (Medium Responsive), 3 (Medium), or 4 (Small)");
+    }
+    return true;
+  }
+
+  collapsible(c: Component, path: Path) {
+    if (!Array.isArray(c.items)) {
+      this.error([...path, "items"], 'Collapsible requires an "items" array');
+      return false;
+    }
+    if (c.items.length < 1 || c.items.length > 10) this.warn([...path, "items"], `Collapsible allows 1–10 items, found ${c.items.length}`);
+    const before = this.errors.length;
+    c.items.forEach((item: unknown, i: number) => {
+      const p = [...path, "items", i];
+      if (!isObj(item) || !Array.isArray(item.components)) {
+        this.error(p, 'Each Collapsible item requires a "label" and a "components" array');
+        return;
+      }
+      this.boundedText(item, p, "label", 100, "Collapsible item", true);
+      this.boundedText(item, p, "description", 100, "Collapsible item");
+      this.flag(item, p, "expanded");
+      this.components(item.components, [...p, "components"], "collapsible");
+    });
+    return this.errors.length === before;
+  }
+
+  overflowMenu(c: Component, path: Path) {
+    if (!Array.isArray(c.groups)) {
+      this.error([...path, "groups"], 'Overflow Menu requires a "groups" array');
+      return false;
+    }
+    if (c.groups.length < 1 || c.groups.length > 8) this.warn([...path, "groups"], `Overflow Menu allows 1–8 groups, found ${c.groups.length}`);
+    const before = this.errors.length;
+    let items = 0;
+    c.groups.forEach((group: unknown, i: number) => {
+      const p = [...path, "groups", i];
+      if (!isObj(group) || !Array.isArray(group.components)) {
+        this.error(p, 'Each Overflow Menu group requires a "components" array of Menu Action Items');
+        return;
+      }
+      this.boundedText(group, p, "label", 80, "Overflow Menu group");
+      if (group.components.length === 0) this.warn([...p, "components"], "Overflow Menu group requires at least one Menu Action Item");
+      items += group.components.length;
+      group.components.forEach((child: unknown, j: number) => {
+        const cp = [...p, "components", j];
+        if (this.component(child, cp) && child.type !== T.MenuActionItem) this.warn(cp, `Overflow Menu only accepts Menu Action Items, found ${name(child.type)}`);
+      });
+    });
+    if (items > 8) this.warn([...path, "groups"], `Overflow Menu allows at most 8 Menu Action Items across all groups, found ${items}`);
+    return this.errors.length === before;
+  }
+
+  menuActionItem(c: Component, path: Path) {
+    this.boundedText(c, path, "label", 80, "Menu Action Item", true);
+    this.boundedText(c, path, "description", 100, "Menu Action Item");
+    this.flag(c, path, "disabled");
+    if (c.style !== undefined && c.style !== 1 && c.style !== 2 && c.style !== 3) this.warn([...path, "style"], "Menu Action Item style must be 1 (Default), 2 (Danger), or 3 (Link)");
+    if (c.style === 3) {
+      this.boundedText(c, path, "url", 512, "Link Menu Action Item (style 3)", true);
+      if (c.custom_id !== undefined) this.warn([...path, "custom_id"], 'Link Menu Action Items cannot have a "custom_id"');
+    } else {
+      this.boundedText(c, path, "custom_id", 100, "Menu Action Item", true);
+      if (c.url !== undefined) this.warn([...path, "url"], 'Only Link Menu Action Items (style 3) can have a "url"');
+    }
+    return true;
+  }
+
+  label(c: Component, path: Path) {
+    if (typeof c.label !== "string") this.warn(path, 'Label requires a "label" string');
+    else if (c.label.length > 45) this.warn([...path, "label"], `Label text is ${c.label.length} characters; Discord allows at most 45`);
+    if (typeof c.description === "string" && c.description.length > 100) this.warn([...path, "description"], `Label description is ${c.description.length} characters; Discord allows at most 100`);
+    if (c.component === undefined) {
+      this.error(path, 'Label requires a "component", such as a Color Picker (type 28)');
+      return false;
+    }
+    const p = [...path, "component"];
+    if (!this.component(c.component, p)) return false;
+    if (componentNames[c.component.type] && !IN_LABEL.has(c.component.type)) this.warn(p, `${name(c.component.type)} cannot be placed in a Label`);
+    return true;
+  }
+
+  colorPicker(c: Component, path: Path) {
+    this.boundedText(c, path, "custom_id", 100, "Color Picker", true);
+    this.flag(c, path, "required");
+    if (c.default !== undefined && !isColor(c.default)) this.warn([...path, "default"], "default must be an integer from 0 to 16777215 (0xFFFFFF), for example 5793266 for #5865F2");
     return true;
   }
 

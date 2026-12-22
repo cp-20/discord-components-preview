@@ -2,7 +2,7 @@ import { SITE } from "./spec";
 export { SITE };
 const img = (name: string) => `${SITE}/samples/${name}.png`;
 
-export type PresetKind = "v2" | "classic";
+export type PresetKind = "v2" | "classic" | "modal";
 
 export interface Preset {
   id: string;
@@ -297,6 +297,95 @@ const selects = {
   ],
 };
 
+const patchNotes = {
+  flags: 32768,
+  components: [
+    { type: 10, content: "# Moonlit Harbor 1.8\nTwo new islands, faster boats, and a long list of fixes." },
+    {
+      type: 24,
+      items: [
+        {
+          label: "New content",
+          description: "Islands, boats, and one very loud bird",
+          expanded: true,
+          components: [
+            { type: 10, content: "**Lantern Isle** opens at level 12\n**Fogbank** appears only on rainy nights" },
+            { type: 12, items: [{ media: { url: img("lake") }, description: "Lantern Isle at dusk" }, { media: { url: img("ridge") }, description: "Fogbank" }] },
+          ],
+        },
+        {
+          label: "Fixes",
+          components: [{ type: 10, content: "- Boats no longer drift while docked\n- Fishing rods keep their bait after a restart\n- The parrot respects the volume slider" }],
+        },
+        {
+          label: "Known issues",
+          components: [{ type: 10, content: "Map markers can take a few seconds to load on older phones." }],
+        },
+      ],
+    },
+    {
+      type: 1,
+      components: [
+        { type: 2, style: 1, label: "Update now", custom_id: "patch:update" },
+        { type: 2, style: 2, label: "Remind me", custom_id: "patch:remind" },
+        {
+          type: 25,
+          groups: [
+            {
+              label: "This post",
+              components: [
+                { type: 26, label: "Save for later", custom_id: "patch:save", description: "Sends you a DM with the link", emoji: { name: "🔖" } },
+                { type: 26, label: "Report a bug", custom_id: "patch:bug", emoji: { name: "🐛" } },
+                { type: 26, style: 2, label: "Mute patch notes", custom_id: "patch:mute" },
+              ],
+            },
+            { components: [{ type: 26, style: 3, label: "Full changelog", url: "https://example.com/harbor/changelog" }] },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const thumbnailRow = (size: number, title: string, text: string, image: string) => ({
+  type: 9,
+  components: [{ type: 10, content: `**${title}**\n${text}` }],
+  accessory: { type: 11, media: { url: img(image) }, size },
+});
+
+const thumbnails = {
+  flags: 32768,
+  components: [
+    thumbnailRow(0, "Large Responsive", "size 0, the default. Shrinks to Medium on narrow screens", "lake"),
+    thumbnailRow(1, "Large", "size 1", "forest"),
+    thumbnailRow(2, "Medium Responsive", "size 2. Shrinks to Small on narrow screens", "ridge"),
+    thumbnailRow(3, "Medium", "size 3", "city"),
+    thumbnailRow(4, "Small", "size 4", "record"),
+  ],
+};
+
+const colorModal = {
+  type: 9,
+  data: {
+    custom_id: "team_setup",
+    title: "Team setup",
+    components: [
+      {
+        type: 18,
+        label: "Accent color",
+        description: "Used on your team's cards.",
+        component: { type: 28, custom_id: "accent_color", default: 0x5865f2 },
+      },
+      {
+        type: 18,
+        label: "Banner color",
+        description: "Leave blank to use the accent color.",
+        component: { type: 28, custom_id: "banner_color", required: false },
+      },
+    ],
+  },
+};
+
 export const presets: Preset[] = [
   {
     id: "showtimes",
@@ -347,6 +436,30 @@ export const presets: Preset[] = [
     payload: gallery,
   },
   {
+    id: "collapsible",
+    kind: "v2",
+    name: "Patch notes",
+    note: "Collapsible and Overflow Menu",
+    summary: "Release notes folded into a Collapsible, with extra actions in an Overflow Menu next to the buttons",
+    payload: patchNotes,
+  },
+  {
+    id: "thumbnails",
+    kind: "v2",
+    name: "Thumbnail sizes",
+    note: "All 5 size values",
+    summary: "Every Thumbnail size value; the responsive ones shrink when the message is narrow",
+    payload: thumbnails,
+  },
+  {
+    id: "modal",
+    kind: "modal",
+    name: "Color Picker modal",
+    note: "Labels with Color Pickers",
+    summary: "A modal response with a required Color Picker that has a default color, and an optional one",
+    payload: colorModal,
+  },
+  {
     id: "plain",
     kind: "classic",
     name: "Plain message",
@@ -378,6 +491,13 @@ export const presets: Preset[] = [
     summary: "Custom and animated emoji in message content, embeds, and buttons, plus a missing ID fallback",
     payload: emoji,
   },
+];
+
+/** Example groups, in the order the menu and the gallery show them */
+export const presetKinds: Array<{ kind: PresetKind; title: string }> = [
+  { kind: "v2", title: "Components V2" },
+  { kind: "classic", title: "Classic messages" },
+  { kind: "modal", title: "Modals" },
 ];
 
 export const presetById = (id: string) => presets.find((p) => p.id === id);

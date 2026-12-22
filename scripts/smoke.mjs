@@ -20,6 +20,7 @@ const agentLink = base + "/#p3=" + zlib.deflateRawSync(Buffer.from(JSON.stringif
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
+ctx.setDefaultTimeout(8000);
 const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
@@ -65,11 +66,63 @@ const chips = await page.locator(".dc-emoji-chip").count();
 check("custom emoji load from the CDN", loaded >= 5, `${loaded} images`);
 check("missing emoji falls back to a code chip", chips >= 2, `${chips} chips`);
 
+// 4b. A menu inside a gallery card isn't cut off by the card
+await page.goto(base + "/gallery");
+await page.locator(".example", { hasText: "Patch notes" }).getByRole("button", { name: "More actions" }).click();
+const last = page.getByRole("menuitem", { name: "Full changelog" });
+await last.scrollIntoViewIfNeeded();
+check("gallery card doesn't clip an open menu", await last.evaluate((el) => {
+  const r = el.getBoundingClientRect();
+  return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+}));
+await page.goto(agentLink);
+
 // 5. Select menu opens
 await page.getByRole("button", { name: "Examples" }).click();
 await page.getByRole("menuitem", { name: /Select menus/ }).click();
 await page.locator(".dc-select", { hasText: "Deploys" }).click();
 check("string select opens its options", (await page.locator(".dc-opt").count()) === 3);
+
+// 5b. Collapsible, Overflow Menu, Thumbnail sizes and the Color Picker modal
+const example = async (name) => {
+  await page.getByRole("button", { name: "Examples" }).click();
+  await page.getByRole("menuitem", { name }).click();
+};
+await example(/Patch notes/);
+const folded = page.locator(".dc-coll-head", { hasText: "Fixes" });
+await folded.click();
+check("collapsible item opens next to the expanded one", (await page.locator(".dc-coll-body").count()) === 2);
+await folded.click();
+check("collapsible item closes again", (await page.locator(".dc-coll-body").count()) === 1);
+const more = page.getByRole("button", { name: "More actions" });
+await more.click();
+check("overflow menu lists its items", (await page.locator(".dc-menu-item").count()) === 4);
+await page.keyboard.press("Escape");
+await page.waitForTimeout(50);
+check("Escape closes the overflow menu", (await page.locator(".dc-overflow-menu").count()) === 0);
+await more.click();
+await page.getByRole("menuitem", { name: "Report a bug" }).click();
+check("overflow menu item reports its custom_id", await page.locator(".toast", { hasText: "patch:bug" }).isVisible());
+
+await example(/Thumbnail sizes/);
+const widths = () => page.$$eval(".dc-thumb", (els) => els.map((e) => e.getBoundingClientRect().width).join());
+check("thumbnail sizes", (await widths()) === "85,85,60,60,40", await widths());
+await page.setViewportSize({ width: 390, height: 844 });
+check("responsive thumbnails shrink on a phone", (await widths()) === "60,85,40,60,40", await widths());
+await page.setViewportSize({ width: 1440, height: 900 });
+
+await example(/Color Picker modal/);
+const banner = page.getByRole("button", { name: /^Banner color/ });
+await banner.click();
+await page.getByLabel("Hex color").fill("#d19245");
+check("typed hex sets the color", (await banner.innerText()).includes("#D19245"));
+const box = await page.locator(".dc-color-area").boundingBox();
+await page.mouse.click(box.x + box.width - 1, box.y + 1);
+// One pixel inside the corner, so each channel may be a step or two off the pure hue
+check("picking near the top right corner gives a saturated, bright color", /#F[C-F][0-9A-F]{2}0[0-3]/.test(await banner.innerText()), await banner.innerText());
+await page.keyboard.press("Escape");
+await page.getByRole("button", { name: "Clear Banner color" }).click();
+check("an optional color can be cleared", (await banner.innerText()).includes("Select a color"));
 
 // 6. Docs
 await page.goto(base + "/docs");

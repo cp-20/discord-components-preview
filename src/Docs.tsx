@@ -3,7 +3,7 @@
 import type { ComponentChildren } from "preact";
 import { Example } from "./Example";
 import { presetById } from "./presets";
-import { REPO, buttonStyles, componentSpecs, embedFields, emojiSyntax, flagRows, markdownSyntax, messageFields, modes, type Row } from "./spec";
+import { REPO, buttonStyles, componentSpecs, embedFields, emojiSyntax, flagRows, markdownSyntax, menuItemStyles, messageFields, modalNote, modes, thumbnailSizeNotes, type Row } from "./spec";
 
 interface DocsProps {
   theme: "dark" | "light";
@@ -17,6 +17,7 @@ const toc: Array<[string, string]> = [
   ["embeds", "Embeds"],
   ["mixed", "Content, embeds, and buttons"],
   ["v2", "Components V2"],
+  ["modals", "Modals"],
   ["emoji", "Custom emoji"],
   ["links", "Sharing"],
 ];
@@ -187,7 +188,15 @@ export function Docs({ theme, onOpen, onInteract }: DocsProps) {
             </table>
           </div>
           <p class="doc-note">Button styles: {buttonStyles}.</p>
+          <p class="doc-note">Menu Action Item styles: {menuItemStyles}.</p>
+          <p class="doc-note">Thumbnail sizes: {thumbnailSizeNotes}.</p>
           {ex("showtimes")}
+          {ex("collapsible")}
+          {ex("thumbnails")}
+        </Section>
+
+        <Section id="modals" title="Modals" lead={modalNote}>
+          {ex("modal")}
         </Section>
 
         <Section id="emoji" title="Custom emoji" lead="Use any custom emoji by its ID. If the ID does not exist, the preview displays the raw emoji syntax instead of an image.">
