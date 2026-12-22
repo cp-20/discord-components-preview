@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { analyze, locatePath } from "./validate";
-import { presetKinds, presets, presetJson } from "./presets";
+import { presetKinds, presets, presetJson, type Preset } from "./presets";
 import { encodePayload, readFragment, shareUrl } from "./share";
 import { useRoute, routePath, isPlainClick, type Route } from "./route";
 import { Gallery } from "./Gallery";
@@ -10,6 +10,8 @@ import { createEditor, type EditorHandle } from "./editor";
 import { Icon } from "./icons";
 import { PAGES } from "./seo";
 import type { Issue, Path } from "./types";
+import { EditorView } from "@codemirror/view";
+import { initAnalytics, payloadMode, setTheme as setAnalyticsTheme, track, trackPageView, type EntrySource } from "./analytics";
 
 type Theme = "dark" | "light";
 type Tab = "edit" | "preview";
@@ -31,9 +33,15 @@ const store = {
   },
 };
 
-function initialText(): string {
-  return readFragment(location.hash) ?? store.get("draft") ?? presetJson(presets[0]);
+function initialText(): { text: string; source: EntrySource } {
+  const fromLink = readFragment(location.hash);
+  if (fromLink !== null) return { text: fromLink, source: "link" };
+  const draft = store.get("draft");
+  if (draft !== null) return { text: draft, source: "draft" };
+  return { text: presetJson(presets[0]), source: "default" };
 }
+
+const initial = initialText();
 
 
 async function copyText(text: string) {
@@ -57,7 +65,7 @@ async function copyText(text: string) {
 const DISCORD_MESSAGE_MAX = 2000;
 
 export function App() {
-  const [text, setText] = useState(initialText);
+  const [text, setText] = useState(initial.text);
   const [theme, setTheme] = useState<Theme>(() => (store.get("theme") === "light" ? "light" : "dark"));
   const [tab, setTab] = useState<Tab>("preview");
   const [inspect, setInspect] = useState(false);
@@ -65,9 +73,13 @@ export function App() {
   const [toast, setToast] = useState<{ text: string; id: number } | null>(null);
   const [split, setSplit] = useState(() => Number(store.get("split")) || 0.46);
   const [route, go] = useRoute();
+  const firstView = useRef(true);
   useEffect(() => {
     document.title = PAGES[route].title;
     document.querySelector('meta[name="description"]')?.setAttribute("content", PAGES[route].description);
+    if (firstView.current) initAnalytics(theme);
+    trackPageView(route, PAGES[route].title, firstView.current);
+    firstView.current = false;
   }, [route]);
   const editorHost = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorHandle | null>(null);
@@ -80,7 +92,16 @@ export function App() {
   // Editor lives outside Preact's tree
   useEffect(() => {
     if (!editorHost.current) return;
-    editor.current = createEditor(editorHost.current, text, setText);
+    let edited = false;
+    const firstEdit = EditorView.updateListener.of((u) => {
+      if (edited || !u.docChanged) return;
+      const tr = u.transactions.find((t) => t.isUserEvent("input") || t.isUserEvent("delete"));
+      if (!tr) return;
+      edited = true;
+      const edit_method = tr.isUserEvent("input.paste") ? "paste" : tr.isUserEvent("input.drop") ? "drop" : tr.isUserEvent("input.type") || tr.isUserEvent("delete") ? "type" : "other";
+      track("edit_start", { entry_source: initial.source, edit_method });
+    });
+    editor.current = createEditor(editorHost.current, text, setText, [firstEdit]);
     return () => editor.current?.view.destroy();
   }, []);
 
@@ -105,8 +126,25 @@ export function App() {
 
   // Links in an older format (#p=, #p2=) can't be read any more; say so instead of silently showing the draft
   useEffect(() => {
-    if (/(?:^#|&)p2?=/.test(location.hash)) showToast("This link uses a retired format and cannot be opened");
+    if (/(?:^#|&)p2?=/.test(location.hash)) {
+      showToast("This link uses a retired format and cannot be opened");
+      track("shared_link_open", { result: "retired" });
+    } else if (/(?:^#|&)p3=/.test(location.hash)) {
+      track("shared_link_open", initial.source === "link" ? { result: "ok", payload_mode: payloadMode(analysis) } : { result: "unreadable" });
+    }
   }, []);
+
+  // Once per error kind per page load, after the user stops typing, so a broken payload shows up without one event per keystroke
+  const reportedErrors = useRef(new Set<string>());
+  useEffect(() => {
+    if (analysis.kind === "ok" || reportedErrors.current.has(analysis.kind)) return;
+    const kind = analysis.kind, count = analysis.errors.length;
+    const t = setTimeout(() => {
+      reportedErrors.current.add(kind);
+      track("payload_error", { error_kind: kind, error_count: count });
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [analysis]);
 
   /** Opens a #p3= hash in the editor, the same path a shared link takes */
   const openHash = useCallback(
@@ -131,6 +169,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     store.set("theme", theme);
+    setAnalyticsTheme(theme);
   }, [theme]);
 
   const showToast = useCallback((t: string) => setToast({ text: t, id: Date.now() }), []);
@@ -140,13 +179,28 @@ export function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const copyLink = useCallback(async () => {
-    const url = shareUrl(location.href, editor.current?.view.state.doc.toString() ?? text);
+  const onInteract = (t: string) => {
+    track("preview_interact", { source: route });
+    showToast(`Interaction · ${t}`);
+  };
+
+  const copyLink = useCallback(async (method: "button" | "shortcut") => {
+    const current = editor.current?.view.state.doc.toString() ?? text;
+    const url = shareUrl(location.href, current);
     if (await copyText(url)) {
+      const a = analyze(current);
+      track("share", {
+        method,
+        payload_mode: payloadMode(a),
+        link_length: url.length,
+        over_discord_limit: url.length > DISCORD_MESSAGE_MAX ? "yes" : "no",
+        warning_count: a.kind === "syntax" ? 0 : a.warnings.length,
+      });
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
       showToast(url.length > 8000 ? `Link copied (${url.length.toLocaleString("en-US")} characters; some apps may truncate long URLs)` : "Link copied");
     } else {
+      track("share_error", { method });
       showToast("Could not copy to clipboard; copy the URL from the address bar");
     }
   }, [text]);
@@ -155,7 +209,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && route === "editor") {
         e.preventDefault();
-        copyLink();
+        copyLink("shortcut");
       }
     };
     addEventListener("keydown", onKey);
@@ -165,13 +219,16 @@ export function App() {
   const format = () => {
     try {
       editor.current?.setText(JSON.stringify(JSON.parse(text), null, 2));
+      track("format_json", { result: "ok" });
     } catch {
+      track("format_json", { result: "syntax_error" });
       showToast("Fix the JSON syntax error before formatting");
     }
   };
 
   const reveal = (issue: Issue) => {
     if (issue.offset === undefined) return;
+    track("issue_jump", { issue_kind: analysis.kind === "ok" || !analysis.errors.includes(issue) ? "warning" : "error" });
     setTab("edit");
     editor.current?.reveal(issue.offset, issue.length ?? 1);
   };
@@ -179,6 +236,7 @@ export function App() {
   const onInspect = (path: Path) => {
     const loc = locatePath(text, path);
     if (loc) {
+      track("inspect_jump", {});
       setTab("edit");
       editor.current?.reveal(loc.offset, loc.length);
     }
@@ -249,11 +307,20 @@ export function App() {
           </nav>
         </div>
         <div class="bar-actions">
-          {route === "editor" && <PresetMenu onPick={(json) => editor.current?.setText(json)} />}
+          {route === "editor" && <PresetMenu
+              onPick={(p) => {
+                track("example_open", { example_id: p.id, source: "examples_menu" });
+                editor.current?.setText(presetJson(p));
+              }}
+            />}
           <button
             class="btn ghost icon-only"
             type="button"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            onClick={() => {
+              const next = theme === "dark" ? "light" : "dark";
+              track("theme_change", { theme: next });
+              setTheme(next);
+            }}
             title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
             aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
           >
@@ -265,12 +332,13 @@ export function App() {
             target="_blank"
             rel="noopener noreferrer"
             title="View source on GitHub"
+            onClick={() => track("outbound_click", { link_domain: "github.com", link_position: "header" })}
             aria-label="View source on GitHub"
           >
             <Icon name="github" />
           </a>
           {route === "editor" && (
-            <button class="btn primary" type="button" onClick={copyLink} title="Copy shareable link (Ctrl+S)" aria-label="Copy link">
+            <button class="btn primary" type="button" onClick={() => copyLink("button")} title="Copy shareable link (Ctrl+S)" aria-label="Copy link">
               <Icon name={copied ? "check" : "link"} />
               <span class="hide-sm">{copied ? "Copied" : "Copy link"}</span>
             </button>
@@ -281,9 +349,9 @@ export function App() {
       {route !== "editor" && (
         <main class="page-scroll" key={route}>
           {route === "gallery" ? (
-            <Gallery theme={theme} onOpen={openHash} onInteract={(t) => showToast(`Interaction · ${t}`)} />
+            <Gallery theme={theme} onOpen={openHash} onInteract={onInteract} />
           ) : (
-            <Docs theme={theme} onOpen={openHash} onInteract={(t) => showToast(`Interaction · ${t}`)} />
+            <Docs theme={theme} onOpen={openHash} onInteract={onInteract} />
           )}
         </main>
       )}
@@ -331,7 +399,10 @@ export function App() {
               class={`btn ghost small${inspect ? " pressed" : ""}`}
               type="button"
               aria-pressed={inspect}
-              onClick={() => setInspect(!inspect)}
+              onClick={() => {
+                track("inspect_toggle", { inspect_state: inspect ? "off" : "on" });
+                setInspect(!inspect);
+              }}
               title="Click an element in the preview to highlight its JSON"
             >
               <Icon name="inspect" size={14} />
@@ -341,7 +412,7 @@ export function App() {
           <div class={`dc theme-${theme}${inspect ? " inspecting" : ""}`}>
             {analysis.kind === "ok" ? (
               <div class="dc-scroll">
-                <Preview message={analysis.message} rootPath={analysis.rootPath} inspect={inspect} onInspect={onInspect} onInteract={(t) => showToast(`Interaction · ${t}`)} />
+                <Preview message={analysis.message} rootPath={analysis.rootPath} inspect={inspect} onInspect={onInspect} onInteract={onInteract} />
               </div>
             ) : (
               <Problems kind={analysis.kind} errors={analysis.errors} onPick={reveal} />
@@ -458,7 +529,7 @@ function Warnings({ warnings, onPick }: { warnings: Issue[]; onPick: (i: Issue) 
   );
 }
 
-function PresetMenu({ onPick }: { onPick: (json: string) => void }) {
+function PresetMenu({ onPick }: { onPick: (preset: Preset) => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -493,7 +564,7 @@ function PresetMenu({ onPick }: { onPick: (json: string) => void }) {
               type="button"
               class="menu-item"
               onClick={() => {
-                onPick(presetJson(p));
+                onPick(p);
                 setOpen(false);
               }}
             >

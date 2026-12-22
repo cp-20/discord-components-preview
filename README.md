@@ -115,6 +115,8 @@ node scripts/shots.mjs http://localhost:4173 shots    # screenshots of the views
 
 Stack: Vite, Preact, CodeMirror 6, jsonc-parser (error positions), fflate (deflate with dictionary). No server code.
 
+Usage analytics: Google Analytics 4 on `discord.cp20.dev` only; payloads are never sent. Events, privacy rules and setup: [docs/ANALYTICS.md](docs/ANALYTICS.md).
+
 | File | Role |
 | --- | --- |
 | `src/share.ts`, `src/dictionary.ts` | `#p3=` encoding and the frozen dictionary |

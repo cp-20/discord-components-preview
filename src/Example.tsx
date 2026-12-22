@@ -3,7 +3,8 @@ import { analyze } from "./validate";
 import { Preview } from "./Preview";
 import { Icon } from "./icons";
 import { shareHash } from "./share";
-import { isPlainClick } from "./route";
+import { isPlainClick, routeFromPath } from "./route";
+import { track } from "./analytics";
 import { presetJson, type Preset } from "./presets";
 
 export interface ExampleProps {
@@ -42,6 +43,7 @@ export function Example({ preset, theme, onOpen, onInteract, showJson }: Example
             class="btn secondary small"
             href={"/" + hash}
             onClick={(e) => {
+              track("example_open", { example_id: preset.id, source: routeFromPath(location.pathname) });
               if (!isPlainClick(e)) return;
               e.preventDefault();
               onOpen(hash);
@@ -70,6 +72,7 @@ export function CodeBlock({ code, label }: { code: string; label?: string }) {
             try {
               await navigator.clipboard.writeText(code);
               setCopied(true);
+              track("code_copy", { source: routeFromPath(location.pathname) });
               setTimeout(() => setCopied(false), 1400);
             } catch {
               /* clipboard blocked */

@@ -209,6 +209,9 @@ export function Docs({ theme, onOpen, onInteract }: DocsProps) {
           <p class="doc-note">
             To generate share links programmatically, see <a href={`${REPO}/blob/main/src/share.ts`}>src/share.ts</a>.
           </p>
+          <p class="doc-note">
+            The site counts page views and button use with Google Analytics. Payloads, link contents and button IDs are never included.
+          </p>
         </Section>
       </div>
     </div>
